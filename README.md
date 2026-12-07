@@ -11,7 +11,7 @@ Darauf bauen Healthwatch, ein Autopilot mit den Modi observe/assist/auto, Hot-Co
 - **Schnellstart:** im Projektordner `install.ps1` ausführen (legt `.venv` und `config/settings.json` an), in `config/settings.json` den Pfad zu `llama-server` und in `config/model_dirs.json` die Modellordner eintragen, dann `run_aci.ps1` starten und die angezeigte lokale URL mit Admin-Token öffnen (Standard `http://127.0.0.1:8765`).
 - **Tests:** `python -m pytest -q` im Projektordner (pytest separat installieren).
 - **Lizenz:** MIT – siehe [`LICENSE`](LICENSE). Nutzung, Änderung und Weitergabe sind frei, auch kommerziell; der Urhebervermerk „Copyright (c) 2026 Ahmet Ase“ muss erhalten bleiben.
-- **Verwandtes Projekt:** [Llama Autopilot](https://github.com/schopferahmet/llama-autopilot) – misst Sweetspots je Modell, Hardware und Kontextgröße und verhindert stilles Abschneiden von Antworten.
+- **Verwandtes Projekt:** [Llama Autopilot](https://github.com/Ase-Labs/llama-autopilot) – misst Sweetspots je Modell, Hardware und Kontextgröße und verhindert stilles Abschneiden von Antworten.
 
 ---
 
