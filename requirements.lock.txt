@@ -1,0 +1,7 @@
+# Optional reproducible dependency snapshot for v2.3.1.
+# install.ps1 keeps using requirements.txt by default; use this manually when exact versions are desired.
+fastapi==0.138.1
+uvicorn[standard]==0.49.0
+psutil==7.2.2
+pydantic==2.13.4
+packaging==26.2

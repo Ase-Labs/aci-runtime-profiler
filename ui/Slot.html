@@ -1,0 +1,821 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ACI Runtime Profiler v2.3.1</title>
+  <style>
+    body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, sans-serif; background: #0f172a; color: #e5e7eb; }
+    header { padding: 24px 32px; background: #111827; border-bottom: 1px solid #334155; }
+    main { padding: 24px 32px; max-width: 1280px; margin: 0 auto; }
+    h1 { margin: 0 0 4px; font-size: 26px; }
+    h2 { margin: 0 0 12px; font-size: 18px; }
+    button, select, input, textarea { font: inherit; border-radius: 10px; border: 1px solid #475569; }
+    button { background: #2563eb; color: white; padding: 10px 14px; cursor: pointer; }
+    button:hover { filter: brightness(1.12); }
+    button.secondary { background: #334155; }
+    button.good { background: #059669; }
+    button.danger { background: #dc2626; }
+    button.adaptive { background: #7c3aed; }
+    button.watch { background: #0891b2; }
+    select, input, textarea { background: #020617; color: #e5e7eb; padding: 10px; }
+    select { min-width: 360px; }
+    input { width: 110px; }
+    input.token { width: 360px; }
+    textarea { width: 100%; min-height: 84px; box-sizing: border-box; }
+    pre { background: #020617; border: 1px solid #334155; border-radius: 12px; padding: 16px; overflow: auto; white-space: pre-wrap; max-height: 580px; }
+    .card { background: #1f2937; border: 1px solid #334155; border-radius: 14px; padding: 18px; margin: 18px 0; }
+    .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+    .muted { color: #94a3b8; }
+    .small { font-size: 13px; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 999px; background: #334155; color: #e5e7eb; font-size: 13px; }
+    .pill.healthy { background: #065f46; }
+    .pill.warn { background: #92400e; }
+    .pill.bad { background: #991b1b; }
+    .watchbar { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+    .mode-card { background: #0b1220; border: 1px solid #334155; border-radius: 12px; padding: 12px; cursor: pointer; }
+    .mode-card.active { outline: 2px solid #7c3aed; border-color: #a78bfa; }
+    .mode-card b { display: block; margin-bottom: 6px; }
+    .cockpit-card { background:#0b1220; border:1px solid #334155; border-radius:12px; padding:12px; }
+    .cockpit-card strong { display:block; font-size:13px; color:#94a3b8; margin-bottom:4px; }
+    .cockpit-card span { font-size:18px; font-weight:700; }
+    label { color: #cbd5e1; font-size: 13px; display: flex; align-items: center; gap: 8px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>ACI Runtime Profiler v2.3.1</h1>
+    <div class="muted">Local AI Runtime Manager · Slot Intelligence Cockpit + Policy Simulator</div>
+  </header>
+  <main>
+    <div class="card">
+      <div class="row">
+        <label>Admin Token <input class="token" id="adminToken" type="password" placeholder="aus data/admin_token.txt oder Konsole" oninput="saveAdminToken()"></label>
+        <button class="good" onclick="saveAdminTokenAndReload()">Token speichern & UI laden</button>
+        <button class="secondary" onclick="clearAdminToken()">Token löschen</button>
+        <button class="secondary" onclick="loadSecurity()">Security</button>
+        <button onclick="loadModels()">Modelle scannen</button>
+        <button class="secondary" onclick="loadHardware()">Hardware-Fingerprint</button>
+        <button class="secondary" onclick="loadEnvironment()">Environment</button>
+        <button class="secondary" onclick="installerDoctor()">Installer Doctor</button>
+        <button class="secondary" onclick="loadStatus()">Status</button>
+        <button class="secondary" onclick="loadRuntimeLog()">Runtime-Log</button>
+        <button class="watch" onclick="startHealthWatch()">Live Healthwatch starten</button>
+        <button class="secondary" onclick="stopHealthWatch()">Healthwatch stoppen</button>
+        <button class="secondary" onclick="sampleHealthWatch()">Healthwatch Sample</button>
+        <button class="secondary" onclick="loadMemory()">Profile Memory</button>
+        <button class="secondary" onclick="loadExperience()">Experience DB</button>
+        <button class="secondary" onclick="loadSessionExperience()">Session Learning</button>
+        <button class="secondary" onclick="loadSessionMatrix()">Session Matrix</button>
+        <button class="secondary" onclick="orchestratorStatus()">Orchestrator</button>
+        <button class="secondary" onclick="orchestratorRoute(false)">Route planen</button>
+        <button class="adaptive" onclick="orchestratorRoute(true)">Route aktivieren</button>
+        <button class="secondary" onclick="loadKnownCombinations()">Known Combinations</button>
+        <button class="adaptive" onclick="loadCockpit()">Cockpit</button>
+        <button class="secondary" onclick="hotControlEvaluate()">Hot-Control</button>
+        <button class="secondary" onclick="governorExplain()">Warum?</button>
+        <button class="secondary" onclick="policySimulate()">Policy Simulator</button>
+        <button class="secondary" onclick="loadTimeline()">Timeline</button>
+        <button class="secondary" onclick="runtimeDoctor()">Runtime Doctor</button>
+        <button class="secondary" onclick="modelDoctor()">Model Doctor</button>
+        <button class="secondary" onclick="diagnosticReport()">Diagnosebericht</button>
+        <button class="danger" onclick="stopServer()">llama-server stoppen</button>
+      </div>
+      <div class="watchbar" id="authBar">
+        <span class="pill warn">Admin-Token erforderlich für Modelle, Sessions und Runtime-Funktionen.</span>
+      </div>
+      <p class="muted small">Falls Listen leer bleiben oder 401 erscheint: Token aus <code>data\\admin_token.txt</code> eintragen oder die von <code>run_aci.ps1</code> ausgegebene Auth-URL öffnen.</p>
+      <div class="watchbar" id="watchBar">
+        <span class="pill">Healthwatch: nicht gestartet</span>
+      </div>
+    </div>
+
+
+    <div class="card">
+      <h2>Live Autopilot Loop</h2>
+      <div class="row">
+        <label>Autopilot-Modus
+          <select id="autopilotMode" style="min-width:180px">
+            <option value="observe">Observe – nur beobachten</option>
+            <option value="assist">Assist – bestätigen</option>
+            <option value="auto">Auto – sichere Recovery/Rollback</option>
+          </select>
+        </label>
+        <button class="adaptive" onclick="startAutopilot()">Autopilot starten</button>
+        <button class="secondary" onclick="stopAutopilot()">Autopilot stoppen</button>
+        <button class="secondary" onclick="autopilotEvaluate()">Jetzt bewerten</button>
+        <button class="secondary" onclick="autopilotPlan()">Action Plan</button>
+        <button class="good" onclick="autopilotApply(true)">Aktion bestätigen</button>
+      </div>
+      <div class="watchbar" id="autopilotBar">
+        <span class="pill">Autopilot: nicht gestartet</span>
+      </div>
+      <p class="muted small">Observe erzeugt nur Empfehlungen. Assist braucht Bestätigung. Auto ist nur für sichere Recovery/Rollback-Aktionen gedacht. ab v1.5 macht ACI Workload Sessions aktiv: die gewählte Session setzt Betriebsziel, Defaults und Erlaubnisse für Autotuning/Canary/Fast.</p>
+    </div>
+
+    <div class="card">
+      <h2>Modell</h2>
+      <select id="modelSelect"></select>
+      <p class="muted small">ab v1.5 nutzt ACI aktive Workload Sessions als Alltagsschicht über Runtime Governor, Doctor und Autotuning Lab.</p>
+    </div>
+
+    <div class="card">
+      <h2>Betriebsmodus</h2>
+      <select id="modeSelect" onchange="renderModeCards()"></select>
+      <div id="modeCards" class="grid" style="margin-top: 12px;"></div>
+      <p class="muted small">Modi sind keine Fixwerte. Sie sind Zielvorgaben: Stabil, Schnell, Laptop-schonend, Langer Kontext, Wenig Speicher, Reasoning, Coding, Recovery oder Experte.</p>
+    </div>
+
+    <div class="card">
+      <h2>Workload Session</h2>
+      <div class="row">
+        <label>Session
+          <select id="sessionSelect" style="min-width:260px"></select>
+        </label>
+        <button class="secondary" onclick="loadWorkloadSessions()">Sessions laden</button>
+        <button class="adaptive" onclick="activateSession()">Session aktivieren</button>
+        <button class="adaptive" onclick="workloadDefaults()">Session Defaults</button>
+        <button class="secondary" onclick="activeSession()">Aktive Session</button>
+        <button class="secondary" onclick="recommendSession(false)">Session empfehlen</button>
+        <button class="good" onclick="recommendSession(true)">Empfehlung aktivieren</button>
+      </div>
+      <div id="sessionAutopilotBox" class="grid" style="margin-top:10px;">
+        <div class="cockpit-card"><strong>Session Autopilot</strong><span>-</span><div class="small muted">Top-3 Empfehlungen erscheinen hier.</div></div>
+      </div>
+      <div class="row" style="margin-top:10px;">
+        <input id="customSessionId" placeholder="custom id" style="width:180px">
+        <input id="customSessionLabel" placeholder="Label" style="width:220px">
+        <select id="customSessionMode" style="min-width:160px">
+          <option value="auto">auto</option><option value="coding">coding</option><option value="reasoning">reasoning</option><option value="long_context">long_context</option><option value="stable">stable</option><option value="fast">fast</option><option value="laptop_saver">laptop_saver</option><option value="recovery">recovery</option>
+        </select>
+        <input id="customSessionTokens" type="number" value="512" min="1" max="8192" style="width:120px">
+        <input id="customRiskBias" placeholder="risk_bias" value="quality" style="width:130px">
+        <label><input id="customAllowFast" type="checkbox"> Fast</label>
+        <label><input id="customAllowAutotune" type="checkbox"> Autotune</label>
+        <label><input id="customAllowCanary" type="checkbox" checked> Canary</label>
+        <label><input id="customPreferHotControl" type="checkbox" checked> Hot-Control</label>
+        <button class="secondary" onclick="copySelectedSessionToCustom()">Auswahl kopieren</button>
+        <button class="good" onclick="upsertCustomSession()">Custom speichern</button>
+        <button class="danger" onclick="deleteCustomSession()">Custom löschen</button>
+        <button class="secondary" onclick="exportSessions()">Export</button>
+        <button class="secondary" onclick="importSessions(false)">Import hinzufügen</button>
+        <button class="danger" onclick="importSessions(true)">Import ersetzen</button>
+      </div>
+      <textarea id="customSessionDescription" placeholder="Beschreibung für Ranking und UI" style="margin-top:10px; min-height:46px;">Erstellt in der lokalen ACI UI.</textarea>
+      <textarea id="customSessionNotes" placeholder="Notes / Keywords, eine Zeile pro Hinweis" style="margin-top:8px; min-height:46px;">created_from_ui</textarea>
+      <p class="muted small">Sessions übersetzen Arbeitsziele wie Coding, Reasoning oder Laptop-schonend in Betriebsmodus, max_tokens-Defaults und Hot-Control-Regeln. Custom Sessions erscheinen direkt im Dropdown. Ab v2.3.1 nutzt ACI zusätzlich Runtime-Slots für Fast/Reasoning/Long/Recovery-Routing. Die UI lädt geschützte Daten erst nach Admin-Token.</p>
+    </div>
+
+    <div class="card">
+      <h2>Runtime Orchestrator</h2>
+      <div class="row">
+        <button class="secondary" onclick="orchestratorStatus()">Slots anzeigen</button>
+        <button class="adaptive" onclick="orchestratorRoute(false)">Beste Route planen</button>
+        <button class="good" onclick="orchestratorRoute(true)">Route aktivieren</button>
+        <button class="adaptive" onclick="orchestratorStartHealth()">Geroutet starten + Healthcheck</button>
+        <button class="secondary" onclick="orchestratorEvents()">Orchestrator Events</button>
+        <button class="secondary" onclick="orchestratorPolicy()">Policy</button>
+        <button class="secondary" onclick="loadStrictnessModes()">Strictness Modes</button>
+        <button class="secondary" onclick="loadSlotExperienceCards()">Slot Analytics</button>
+        <button class="secondary" onclick="loadSlotCompatibility()">Model/Slot Matrix</button>
+        <button class="secondary" onclick="orchestratorSimulate()">Policy simulieren</button>
+      </div>
+      <div class="row" style="margin-top:10px;">
+        <label>Simulator-Szenario
+          <select id="simScenario" style="min-width:190px">
+            <option value="healthy">healthy</option>
+            <option value="low_vram" selected>low_vram</option>
+            <option value="critical_vram">critical_vram</option>
+            <option value="dead">dead</option>
+            <option value="unready">unready</option>
+            <option value="idle">idle</option>
+          </select>
+        </label>
+        <label>Policy Strictness
+          <select id="policyStrictness" style="min-width:190px">
+            <option value="">settings</option>
+            <option value="conservative">conservative</option>
+            <option value="balanced">balanced</option>
+            <option value="aggressive">aggressive</option>
+            <option value="manual_only">manual_only</option>
+          </select>
+        </label>
+        <label><input id="simStartIntent" type="checkbox" checked> Start-Intent</label>
+      </div>
+      <p class="muted small">v2.3.1 orchestriert lokale Runtime-Ziele als Slots und schützt Routing durch Policy-Guards: Fallback-Ketten, Low-VRAM-Schutz, Hot-Control-Fast-Block, Score/Margin und allow_start.</p>
+    </div>
+
+    <div class="card">
+      <h2>Aktion</h2>
+      <div class="row">
+        <button onclick="buildCommand()">Fixprofil-Befehl</button>
+        <button class="adaptive" onclick="adaptiveRecommend()">Autopilot-Empfehlung</button>
+        <button class="adaptive" onclick="knownRecommend()">Bestes bekanntes Profil</button>
+        <button onclick="startModel()">Nur starten (Raw/Expert)</button>
+        <button class="good" onclick="startHealth(false)">Start + Healthcheck</button>
+        <button class="adaptive" onclick="orchestratorStartHealth()">Orchestrator Start + Healthcheck</button>
+        <button class="adaptive" onclick="startHealth(true)">Autopilot Start + Healthcheck</button>
+        <button class="good" onclick="knownFastStart()">Known Fast-Start</button>
+        <button class="secondary" onclick="markGolden()">Als Golden speichern</button>
+        <button class="adaptive" onclick="autotunePlan()">Autotune-Plan</button>
+        <button class="good" onclick="autotuneRun()">Bestes Profil finden</button>
+        <button class="secondary" onclick="runtimeHealth()">Runtime-Health</button>
+        <button class="secondary" onclick="promptBenchmark()">Prompt-Benchmark</button>
+        <button class="secondary" onclick="markStable()">Als stabil speichern</button>
+        <button class="adaptive" onclick="runtimeDoctor()">Runtime Doctor</button>
+        <button class="adaptive" onclick="modelDoctor()">Model Doctor</button>
+        <button class="secondary" onclick="modelDoctorAll()">Alle Modelle prüfen</button>
+        <button class="secondary" onclick="loadTimeline()">Timeline</button>
+        <button class="secondary" onclick="diagnosticExport()">Diagnose-Export</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Request</h2>
+      <textarea id="promptBox">Antworte direkt ohne Denkprozess. Erkläre Photosynthese in zwei kurzen Sätzen.</textarea>
+      <div class="row" style="margin-top: 10px;">
+        <label>max_tokens <input id="maxTokens" type="number" value="" placeholder="Session" min="16" max="4096"></label>
+        <label>wait_timeout_s <input id="waitTimeout" type="number" value="240" min="10" max="3600"></label>
+        <label>Autotune Profile <input id="autotuneProfiles" type="number" value="4" min="1" max="6"></label>
+      </div>
+      <p class="muted small">Leer lassen = Session-Default. Expliziter Wert wird respektiert; Hot-Control darf ihn nur senken. Cold-Knobs wie ctx/ngl/batch werden als Profilwechsel behandelt.</p>
+    </div>
+
+    <div class="card">
+      <h2>Runtime Cockpit</h2>
+      <div id="cockpitCards" class="grid">
+        <div class="cockpit-card"><strong>Runtime</strong><span>-</span></div>
+        <div class="cockpit-card"><strong>Hot-Control</strong><span>-</span></div>
+        <div class="cockpit-card"><strong>Request Defaults</strong><span>-</span></div>
+        <div class="cockpit-card"><strong>Healthy Window</strong><span>-</span></div>
+        <div class="cockpit-card"><strong>Orchestrator</strong><span>-</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Ausgabe</h2>
+      <pre id="output">Bereit.</pre>
+    </div>
+  </main>
+<script>
+let models = [];
+let modes = [];
+let watchTimer = null;
+let urlAdminToken = null;
+
+function bootstrapTokenFromUrl() {
+  const params = new URLSearchParams(window.location.search);
+  const token = params.get('token') || params.get('aci_token');
+  if (token) {
+    urlAdminToken = token.trim();
+    localStorage.setItem('aci_admin_token', urlAdminToken);
+    sessionStorage.setItem('aci_admin_token', urlAdminToken);
+    const clean = window.location.origin + window.location.pathname;
+    window.history.replaceState({}, document.title, clean);
+  }
+}
+function adminToken() {
+  return (urlAdminToken || document.getElementById('adminToken')?.value || sessionStorage.getItem('aci_admin_token') || localStorage.getItem('aci_admin_token') || '').trim();
+}
+function hasAdminToken() { return !!adminToken(); }
+function saveAdminToken() { const t = (document.getElementById('adminToken').value || '').trim(); urlAdminToken = t || null; localStorage.setItem('aci_admin_token', t); sessionStorage.setItem('aci_admin_token', t); renderAuthState(); }
+function saveAdminTokenAndReload() { saveAdminToken(); refreshProtectedData(); }
+function clearAdminToken() {
+  localStorage.removeItem('aci_admin_token');
+  sessionStorage.removeItem('aci_admin_token');
+  urlAdminToken = null;
+  const el = document.getElementById('adminToken'); if (el) el.value = '';
+  renderAuthState();
+  out('Admin-Token entfernt. Geschützte Funktionen sind gesperrt, bis du den Token erneut einträgst.');
+}
+function initAdminToken() { const el = document.getElementById('adminToken'); if (el) el.value = adminToken(); renderAuthState(); }
+function renderAuthState() {
+  const bar = document.getElementById('authBar'); if (!bar) return;
+  bar.innerHTML = '';
+  const pill = document.createElement('span');
+  pill.className = 'pill ' + (hasAdminToken() ? 'healthy' : 'warn');
+  pill.textContent = hasAdminToken() ? 'Auth: Token gesetzt' : 'Auth: Token fehlt';
+  bar.appendChild(pill);
+  const help = document.createElement('span');
+  help.className = 'pill';
+  help.textContent = hasAdminToken() ? 'Modelle/Sessions können geladen werden' : 'Token eintragen oder Auth-URL aus run_aci.ps1 öffnen';
+  bar.appendChild(help);
+}
+function isPublicPath(path) { return path === '/api/health' || path.startsWith('/api/health?') || path.startsWith('/api/operating-modes'); }
+
+function out(data) { document.getElementById('output').textContent = typeof data === 'string' ? data : JSON.stringify(data, null, 2); }
+function withTokenQuery(path, token) {
+  if (!token || isPublicPath(path)) return path;
+  try {
+    const url = new URL(path, window.location.origin);
+    if (!url.searchParams.get('token')) url.searchParams.set('token', token);
+    return url.pathname + url.search + url.hash;
+  } catch {
+    const sep = path.includes('?') ? '&' : '?';
+    return path + sep + 'token=' + encodeURIComponent(token);
+  }
+}
+async function api(path, options={}) {
+  const headers = Object.assign({}, options.headers || {});
+  const token = adminToken();
+  if (token) {
+    headers['X-ACI-Admin-Token'] = token;
+    headers['Authorization'] = 'Bearer ' + token;
+  }
+  if (!token && !isPublicPath(path)) {
+    throw {ok:false, status:401, detail:'Admin-Token fehlt. Bitte Token aus data\\admin_token.txt eintragen oder die Auth-URL aus run_aci.ps1 öffnen.'};
+  }
+  const requestPath = withTokenQuery(path, token);
+  const res = await fetch(requestPath, Object.assign({}, options, {headers, cache:'no-store'}));
+  const txt = await res.text();
+  let data; try { data = JSON.parse(txt); } catch { data = txt; }
+  if (!res.ok) {
+    if (res.status === 401) {
+      localStorage.removeItem('aci_admin_token');
+      sessionStorage.removeItem('aci_admin_token');
+      urlAdminToken = null;
+      const el = document.getElementById('adminToken'); if (el) el.value = '';
+      renderAuthState();
+      throw {ok:false, status:401, detail:'Admin-Token ungültig oder fehlt. Die UI hat den gespeicherten Token gelöscht. Bitte den aktuellen Token aus data\\admin_token.txt kopieren oder die neue Auth-URL aus run_aci.ps1 öffnen.', response:data};
+    }
+    throw data;
+  }
+  return data;
+}
+function selectedModelId() {
+  const value = document.getElementById('modelSelect').value;
+  if (!value) throw {ok:false, detail:'Kein Modell ausgewählt. Erst Admin-Token setzen und „Modelle scannen“ ausführen.'};
+  return value;
+}
+function selectedMode() { return document.getElementById('modeSelect').value || 'auto'; }
+function promptText() { return document.getElementById('promptBox').value || 'Erkläre Photosynthese in zwei kurzen Sätzen.'; }
+function maxTokens() { const v = document.getElementById('maxTokens').value; return v === '' ? null : parseInt(v, 10); }
+function waitTimeout() { return parseFloat(document.getElementById('waitTimeout').value || '240'); }
+function benchmarkBody(extra={}) {
+  const body = {
+    model_id: selectedModelId(),
+    workload_session_id: document.getElementById('sessionSelect')?.value || null,
+    prompt: promptText(),
+    wait_timeout_s: waitTimeout(),
+    operating_mode: selectedMode()
+  };
+  const mt = maxTokens();
+  if (mt !== null && !Number.isNaN(mt)) body.max_tokens = mt;
+  return JSON.stringify(Object.assign(body, extra));
+}
+
+function watchClass(level) {
+  if (level === 'healthy') return 'healthy';
+  if (level === 'critical_vram' || level === 'dead') return 'bad';
+  if (level === 'low_vram' || level === 'starting_or_unready') return 'warn';
+  return '';
+}
+function renderWatch(data) {
+  const latest = data.latest || data;
+  const bar = document.getElementById('watchBar');
+  if (!latest) { bar.innerHTML = '<span class="pill">Healthwatch: keine Daten</span>'; return; }
+  const cls = watchClass(latest.status_level || 'unknown');
+  bar.innerHTML = `
+    <span class="pill ${cls}">Status: ${latest.status_level || 'unknown'}</span>
+    <span class="pill">PID: ${latest.pid ?? '-'}</span>
+    <span class="pill">Ready: ${latest.runtime_ready}</span>
+    <span class="pill">VRAM: ${latest.vram_level} / ${latest.min_vram_free_mb ?? '-'} MB frei</span>
+    <span class="pill">RAM frei: ${latest.ram_available_gb ?? '-'} GB</span>
+    <span class="pill">Samples: ${data.sample_count ?? '-'}</span>`;
+}
+async function pollHealthWatch(showOutput=false) { try { const data = await api('/api/healthwatch'); renderWatch(data); if (showOutput) out(data); } catch(e) { if (showOutput) out(e); } }
+async function startHealthWatch() {
+  try {
+    const data = await api('/api/healthwatch/start', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({interval_s: 3, max_history: 240}) });
+    renderWatch(data); out(data);
+    if (watchTimer) clearInterval(watchTimer);
+    watchTimer = setInterval(() => pollHealthWatch(false), 3000);
+  } catch(e) { out(e); }
+}
+async function stopHealthWatch() { try { const data = await api('/api/healthwatch/stop', {method:'POST'}); if (watchTimer) clearInterval(watchTimer); watchTimer=null; renderWatch(data); out(data); } catch(e) { out(e); } }
+async function sampleHealthWatch() { try { const data = await api('/api/healthwatch/sample', {method:'POST'}); renderWatch(data); out(data); } catch(e) { out(e); } }
+
+async function loadModes() {
+  try {
+    const data = await api('/api/operating-modes');
+    modes = data.modes || [];
+    const sel = document.getElementById('modeSelect');
+    sel.innerHTML = '';
+    for (const m of modes) {
+      const opt = document.createElement('option');
+      opt.value = m.id;
+      opt.textContent = m.label;
+      sel.appendChild(opt);
+    }
+    renderModeCards();
+  } catch(e) { out(e); }
+}
+function renderModeCards() {
+  const active = selectedMode();
+  const box = document.getElementById('modeCards');
+  box.innerHTML = '';
+  for (const m of modes) {
+    const div = document.createElement('div');
+    div.className = 'mode-card' + (m.id === active ? ' active' : '');
+    div.onclick = () => { document.getElementById('modeSelect').value = m.id; renderModeCards(); };
+    div.innerHTML = `<b>${m.label}</b><div class="small muted">${m.goal}</div>`;
+    box.appendChild(div);
+  }
+}
+async function hotControlEvaluate() {
+  try {
+    const data = await api('/api/hot-control/evaluate', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({prompt: promptText(), max_tokens: maxTokens(), operating_mode: selectedMode(), force_sample: true})});
+    out(data);
+  } catch(e) { out(e); }
+}
+
+async function governorExplain() {
+  try { const mt = maxTokens(); const q = mt === null ? '' : '?max_tokens=' + encodeURIComponent(mt); out(await api('/api/governor/explain' + q)); } catch(e) { out(e); }
+}
+async function policySimulate() {
+  try {
+    const data = await api('/api/policy/simulate', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({scenario:'low_vram', prompt: promptText(), max_tokens: maxTokens(), operating_mode: selectedMode()})});
+    out(data);
+  } catch(e) { out(e); }
+}
+function populateSessionSelect(data) {
+  const sel = document.getElementById('sessionSelect');
+  if (!sel) return;
+  window._workloadSessions = data.sessions || [];
+  const active = data?.state?.active_session_id || sel.value || 'stable_production';
+  sel.innerHTML = '';
+  for (const sess of (data.sessions || [])) {
+    const opt = document.createElement('option');
+    opt.value = sess.id;
+    opt.textContent = `${sess.label || sess.id}${sess.custom ? ' · custom' : ''}`;
+    opt.title = sess.description || '';
+    sel.appendChild(opt);
+  }
+  if ([...sel.options].some(o => o.value === active)) sel.value = active;
+}
+function renderSessionAutopilot(rec) {
+  const box = document.getElementById('sessionAutopilotBox');
+  if (!box) return;
+  box.textContent = '';
+  const top = rec?.top_recommendations || (rec?.recommended_session ? [{session: rec.recommended_session, confidence: rec.confidence, reasons: rec.reasons}] : []);
+  if (!top.length) {
+    const div = document.createElement('div');
+    div.className = 'cockpit-card';
+    const st = document.createElement('strong'); st.textContent = 'Session Autopilot';
+    const sp = document.createElement('span'); sp.textContent = '-';
+    const detail = document.createElement('div'); detail.className = 'small muted'; detail.textContent = 'Keine Empfehlung verfügbar.';
+    div.appendChild(st); div.appendChild(sp); div.appendChild(detail); box.appendChild(div); return;
+  }
+  for (const item of top.slice(0,3)) {
+    const sess = item.session || {};
+    const div = document.createElement('div'); div.className = 'cockpit-card';
+    const st = document.createElement('strong'); st.textContent = sess.custom ? 'Custom Session' : 'Session';
+    const sp = document.createElement('span'); sp.textContent = sess.label || item.session_id || '-';
+    const detail = document.createElement('div'); detail.className = 'small muted';
+    const reasons = item.reasons || [];
+    detail.textContent = 'Score ' + (item.score ?? item.confidence ?? '-') + ' · ' + reasons.slice(0,2).join(' ');
+    const btn = document.createElement('button'); btn.className='secondary'; btn.textContent='Auswählen'; btn.onclick = () => { const sel=document.getElementById('sessionSelect'); if (sel && (sess.id || item.session_id)) sel.value = sess.id || item.session_id; };
+    div.appendChild(st); div.appendChild(sp); div.appendChild(detail); div.appendChild(btn); box.appendChild(div);
+  }
+}
+async function loadWorkloadSessions() {
+  try {
+    const data = await api('/api/workload-sessions');
+    populateSessionSelect(data);
+    out(data);
+  } catch(e) { out(e); }
+}
+async function activeSession() { try { out(await api('/api/workload-sessions/active')); } catch(e) { out(e); } }
+async function activateSession() {
+  try {
+    const session_id = document.getElementById('sessionSelect')?.value || 'stable_production';
+    const data = await api('/api/workload-sessions/activate', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({session_id, source:'ui'})});
+    await loadWorkloadSessions();
+    out(data);
+  } catch(e) { out(e); }
+}
+async function workloadDefaults() {
+  try {
+    const session_id = document.getElementById('sessionSelect')?.value || 'stable_production';
+    const data = await api('/api/workload-sessions/defaults', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({session_id, max_tokens: maxTokens(), refresh_hot_control:true, prompt: promptText()})});
+    const eff = data?.defaults?.effective_max_tokens;
+    const mode = data?.defaults?.operating_mode;
+    if (eff) document.getElementById('maxTokens').value = eff;
+    if (mode && document.getElementById('modeSelect')) document.getElementById('modeSelect').value = mode;
+    out(data);
+  } catch(e) { out(e); }
+}
+
+function customSessionPayload() {
+  const notesRaw = document.getElementById('customSessionNotes')?.value || '';
+  const notes = notesRaw.split(/\r?\n|,/).map(x => x.trim()).filter(Boolean);
+  return {
+    id: document.getElementById('customSessionId').value || 'my_custom_session',
+    label: document.getElementById('customSessionLabel').value || 'Meine Custom Session',
+    description: document.getElementById('customSessionDescription')?.value || 'Erstellt in der lokalen ACI UI.',
+    operating_mode: document.getElementById('customSessionMode').value || 'auto',
+    default_max_tokens: parseInt(document.getElementById('customSessionTokens').value || '512', 10),
+    allow_fast: !!document.getElementById('customAllowFast').checked,
+    allow_autotune: !!document.getElementById('customAllowAutotune').checked,
+    allow_canary: !!document.getElementById('customAllowCanary').checked,
+    prefer_hot_control: !!document.getElementById('customPreferHotControl').checked,
+    risk_bias: document.getElementById('customRiskBias')?.value || 'custom',
+    notes: notes.length ? notes : ['created_from_ui']
+  };
+}
+function copySelectedSessionToCustom() {
+  const sid = document.getElementById('sessionSelect')?.value;
+  const sess = (window._workloadSessions || []).find(s => s.id === sid);
+  if (!sess) { out('Keine Session zum Kopieren gefunden. Erst Sessions laden.'); return; }
+  document.getElementById('customSessionId').value = (sess.custom ? sess.id : ('my_' + sess.id)).replace(/[^a-zA-Z0-9_-]/g, '_').toLowerCase();
+  document.getElementById('customSessionLabel').value = (sess.custom ? sess.label : ('Meine ' + sess.label));
+  document.getElementById('customSessionMode').value = sess.operating_mode || 'auto';
+  document.getElementById('customSessionTokens').value = sess.default_max_tokens || 512;
+  document.getElementById('customRiskBias').value = sess.risk_bias || 'custom';
+  document.getElementById('customAllowFast').checked = !!sess.allow_fast;
+  document.getElementById('customAllowAutotune').checked = !!sess.allow_autotune;
+  document.getElementById('customAllowCanary').checked = !!sess.allow_canary;
+  document.getElementById('customPreferHotControl').checked = sess.prefer_hot_control !== false;
+  document.getElementById('customSessionDescription').value = sess.description || '';
+  document.getElementById('customSessionNotes').value = (sess.notes || []).join('\n');
+}
+async function upsertCustomSession() {
+  try {
+    const data = await api('/api/workload-sessions/custom/upsert', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(customSessionPayload())});
+    populateSessionSelect(data);
+    const sid = data?.session?.id;
+    if (sid) document.getElementById('sessionSelect').value = sid;
+    out(data);
+  } catch(e) { out(e); }
+}
+async function deleteCustomSession() {
+  const session_id = document.getElementById('sessionSelect')?.value || document.getElementById('customSessionId').value;
+  if (!confirm('Custom Session löschen: ' + session_id + '? Built-ins können nicht gelöscht werden.')) return;
+  try {
+    const data = await api('/api/workload-sessions/custom/delete', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({session_id})});
+    populateSessionSelect(data);
+    out(data);
+  } catch(e) { out(e); }
+}
+async function exportSessions() {
+  try { out(await api('/api/workload-sessions/export?include_builtins=true&include_custom=true')); } catch(e) { out(e); }
+}
+async function importSessions(replace=false) {
+  const raw = prompt('JSON mit {"sessions":[...]} oder [...] einfügen:' + (replace ? ' Bestehende Custom Sessions werden ersetzt.' : ''));
+  if (!raw) return;
+  if (replace && !confirm('Alle bestehenden Custom Sessions ersetzen?')) return;
+  try {
+    const parsed = JSON.parse(raw);
+    const sessions = Array.isArray(parsed) ? parsed : (parsed.sessions || []);
+    const data = await api('/api/workload-sessions/import', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({sessions, replace})});
+    populateSessionSelect(data);
+    out(data);
+  } catch(e) { out(e); }
+}
+async function recommendSession(activate=false) {
+  try {
+    const data = await api('/api/workload-sessions/recommend', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({prompt: promptText(), max_tokens: maxTokens(), operating_mode: selectedMode(), model_id: (document.getElementById('modelSelect')?.value || null), refresh_hot_control:true, activate})});
+    if (data?.recommendation) renderSessionAutopilot(data.recommendation);
+    if (data?.state) await loadWorkloadSessions();
+    out(data);
+  } catch(e) { out(e); }
+}
+
+async function loadModels() {
+  try {
+    const data = await api('/api/models');
+    models = data.models || [];
+    const sel = document.getElementById('modelSelect');
+    sel.innerHTML = '';
+    if (!models.length) {
+      const opt = document.createElement('option');
+      opt.value = '';
+      opt.textContent = 'Keine Modelle gefunden – config/model_dirs.json prüfen';
+      sel.appendChild(opt);
+    }
+    for (const m of models) {
+      const opt = document.createElement('option');
+      opt.value = m.id;
+      opt.textContent = `${m.label} ${m.is_sharded ? '(Shard: ' + m.num_shards + ')' : ''}`;
+      sel.appendChild(opt);
+    }
+    out(data);
+  } catch(e) { out(e); }
+}
+async function loadHardware() { try { out(await api('/api/hardware')); } catch(e) { out(e); } }
+async function loadEnvironment() { try { out(await api('/api/environment')); } catch(e) { out(e); } }
+async function loadSecurity() { try { out(await api('/api/security')); } catch(e) { out(e); } }
+async function loadStatus() { try { out(await api('/api/status')); } catch(e) { out(e); } }
+async function loadRuntimeLog() { try { out(await api('/api/runtime-log')); } catch(e) { out(e); } }
+async function loadMemory() { try { out(await api('/api/profile-memory')); } catch(e) { out(e); } }
+async function loadExperience() { try { out(await api('/api/experience-db')); } catch(e) { out(e); } }
+async function loadSessionExperience() { try { out(await api('/api/workload-sessions/experience')); } catch(e) { out(e); } }
+async function loadSessionMatrix() { try { out(await api('/api/workload-sessions/experience/matrix')); } catch(e) { out(e); } }
+async function loadKnownCombinations() { try { out(await api('/api/known-combinations')); } catch(e) { out(e); } }
+
+async function buildCommand() {
+  try {
+    const data = await api('/api/command', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({model_id: selectedModelId()}) });
+    out(data.powershell + "\n\n--- Profile ---\n" + JSON.stringify(data.profile, null, 2));
+  } catch(e) { out(e); }
+}
+async function adaptiveRecommend() {
+  try {
+    const data = await api('/api/adaptive/recommend', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: benchmarkBody() });
+    out(data.powershell + "\n\n--- Autopilot Decision ---\n" + JSON.stringify(data.decision, null, 2));
+  } catch(e) { out(e); }
+}
+async function startModel() {
+  if (!confirm('llama-server wirklich ohne Healthcheck starten?')) return;
+  try {
+    const data = await api('/api/start', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({model_id: selectedModelId(), confirm: true}) });
+    out(data);
+  } catch(e) { out(e); }
+}
+async function startHealth(adaptive) {
+  const label = adaptive ? 'mit Autopilot-Modus starten und prüfen' : 'mit Fixprofil starten und prüfen';
+  if (!confirm('llama-server ' + label + '? Das kann bei großen Modellen einige Minuten dauern.')) return;
+  out('Starte Modell und warte auf Runtime-Healthcheck ...');
+  try {
+    const data = await api('/api/start-health', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: benchmarkBody({confirm: true, run_prompt: true, adaptive}) });
+    out(data);
+  } catch(e) { out(e); }
+}
+async function runtimeHealth() { try { out(await api('/api/runtime-health', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({model_id: selectedModelId()}) })); } catch(e) { out(e); } }
+async function promptBenchmark() { try { out(await api('/api/benchmark/prompt', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: benchmarkBody() })); } catch(e) { out(e); } }
+async function stopServer() { try { out(await api('/api/stop', {method:'POST'})); } catch(e) { out(e); } }
+async function markStable() { try { out(await api('/api/profile-memory/success', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({model_id: selectedModelId()}) })); } catch(e) { out(e); } }
+async function knownRecommend() { try { const data = await api('/api/known-combinations/recommend', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: benchmarkBody() }); out(data); } catch(e) { out(e); } }
+async function knownFastStart() {
+  if (!confirm('Bestes bekanntes Profil schnell starten? Bei Golden/Stable wird kein voller Prompt-Benchmark ausgeführt.')) return;
+  try { const data = await api('/api/known-combinations/fast-start', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: benchmarkBody({confirm:true}) }); out(data); } catch(e) { out(e); }
+}
+
+function autotuneMaxProfiles() { return parseInt(document.getElementById('autotuneProfiles')?.value || '4', 10); }
+async function autotunePlan() {
+  try {
+    const data = await api('/api/autotune/plan', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: benchmarkBody({max_profiles: autotuneMaxProfiles(), include_fast: true}) });
+    out(data);
+  } catch(e) { out(e); }
+}
+async function autotuneRun() {
+  if (!confirm('Autotuning starten? ACI testet mehrere Profile kontrolliert per Mini-Canary und kann dafür llama-server mehrfach neu starten.')) return;
+  try {
+    const data = await api('/api/autotune/run', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: benchmarkBody({confirm:true, max_profiles: autotuneMaxProfiles(), include_fast: true}) });
+    out(data);
+  } catch(e) { out(e); }
+}
+
+async function markGolden() {
+  if (!confirm('Aktuelles/gewähltes Profil als Golden für diesen Betriebsmodus speichern?')) return;
+  try { const data = await api('/api/known-combinations/mark-golden', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({model_id: selectedModelId(), operating_mode: selectedMode(), note: 'manual_ui'}) }); out(data); } catch(e) { out(e); }
+}
+
+function renderAutopilot(data) {
+  const status = data.controller || data;
+  const plan = status.last_plan || (data.plan || null);
+  const bar = document.getElementById('autopilotBar');
+  if (!bar) return;
+  if (!plan) {
+    bar.innerHTML = `<span class="pill">Autopilot: ${status.enabled ? 'aktiv' : 'aus'} / ${status.mode || '-'}</span><span class="pill">Kein Plan</span>`;
+    return;
+  }
+  const cls = plan.severity === 'critical' ? 'bad' : (plan.severity === 'warning' ? 'warn' : 'healthy');
+  bar.innerHTML = `
+    <span class="pill ${cls}">State: ${plan.state}</span>
+    <span class="pill">Action: ${plan.action}</span>
+    <span class="pill">Mode: ${plan.mode}</span>
+    <span class="pill">Apply: ${plan.can_apply_now}</span>
+    <span class="pill">Restart: ${plan.requires_restart}</span>`;
+}
+async function startAutopilot() {
+  try {
+    const mode = document.getElementById('autopilotMode').value || 'observe';
+    const data = await api('/api/autopilot/start', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({mode})});
+    renderAutopilot(data); out(data);
+  } catch(e) { out(e); }
+}
+async function stopAutopilot() { try { const data = await api('/api/autopilot/stop', {method:'POST'}); renderAutopilot(data); out(data); } catch(e) { out(e); } }
+async function autopilotEvaluate() { try { const data = await api('/api/autopilot/evaluate-current', {method:'POST'}); renderAutopilot(data); out(data); } catch(e) { out(e); } }
+async function autopilotPlan() { try { const data = await api('/api/autopilot/action-plan', {method:'POST'}); renderAutopilot(data); out(data); } catch(e) { out(e); } }
+async function autopilotApply(confirmAction=false) {
+  try {
+    const data = await api('/api/autopilot/apply-action', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({confirm: confirmAction})});
+    renderAutopilot(data); out(data);
+  } catch(e) { out(e); }
+}
+
+
+async function orchestratorStatus() {
+  try { out(await api('/api/orchestrator/status')); } catch(e) { out(e); }
+}
+async function orchestratorEvents() {
+  try { out(await api('/api/orchestrator/events?limit=100')); } catch(e) { out(e); }
+}
+async function orchestratorPolicy() {
+  try { out(await api('/api/orchestrator/policy')); } catch(e) { out(e); }
+}
+async function loadStrictnessModes() {
+  try { out(await api('/api/orchestrator/policy/strictness-modes')); } catch(e) { out(e); }
+}
+async function loadSlotExperienceCards() {
+  try { out(await api('/api/orchestrator/experience/cards?limit=12')); } catch(e) { out(e); }
+}
+async function loadSlotCompatibility() {
+  try { out(await api('/api/orchestrator/experience/compatibility')); } catch(e) { out(e); }
+}
+async function orchestratorSimulate() {
+  try {
+    const body = {
+      scenario: document.getElementById('simScenario')?.value || 'low_vram',
+      prompt: promptText(),
+      model_id: selectedModelId(),
+      max_tokens: maxTokens(),
+      operating_mode: selectedMode(),
+      top_k: 3,
+      start_intent: !!document.getElementById('simStartIntent')?.checked,
+      strictness_mode: document.getElementById('policyStrictness')?.value || null
+    };
+    out(await api('/api/orchestrator/simulate', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)}));
+  } catch(e) { out(e); }
+}
+async function orchestratorRoute(activate=false) {
+  try {
+    const body = {prompt: promptText(), model_id: selectedModelId(), max_tokens: maxTokens(), operating_mode: selectedMode(), top_k: 3, refresh_hot_control: true, activate_slot: activate, start_intent: false};
+    const data = await api('/api/orchestrator/route', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)});
+    out(data);
+  } catch(e) { out(e); }
+}
+async function orchestratorStartHealth() {
+  if (!confirm('Orchestrator-gerouteten Start + Healthcheck ausführen?')) return;
+  try {
+    const data = await api('/api/orchestrator/start-health', { method:'POST', headers:{'Content-Type':'application/json'}, body: benchmarkBody({confirm:true, route_first:true}) });
+    out(data);
+  } catch(e) { out(e); }
+}
+
+function renderCockpitCards(data) {
+  const box = document.getElementById('cockpitCards');
+  if (!box) return;
+  const runner = data.runner || {};
+  const state = data.hot_control_state || {};
+  const defaults = data.request_defaults || {};
+  const window = data.health_window || data.latest_healthwatch?.window_summary || {};
+  const explain = data.governor_explain || {};
+  const cards = [
+    ['Runtime', runner.running ? 'läuft' : 'idle', runner.pid ? 'PID ' + runner.pid : ''],
+    ['Hot-Control', state.active ? 'aktiv' : 'frei', state.source || 'none'],
+    ['max_tokens effektiv', defaults.effective_max_tokens ?? '-', defaults.fast_mode_allowed === false ? 'Fast blockiert' : 'Fast erlaubt'],
+    ['Healthy Window', (window.healthy_tail_samples ?? '-') + ' Samples', (window.healthy_duration_s ?? 0) + 's'],
+    ['Governor', (explain.explanation || ['-'])[0], 'mehr Details mit Warum?'],
+    ['Model Doctor', data.model_doctor ? ((data.model_doctor.blocked || 0) + ' blockiert') : '-', data.model_doctor ? ((data.model_doctor.warning || 0) + ' Warnungen') : 'Model Doctor öffnen'],
+    ['Orchestrator', data.orchestrator?.active_slot?.label || '-', data.orchestrator ? ('slot=' + data.orchestrator.active_slot_id) : 'Slots anzeigen'],
+    ['Slot Intelligence', data.slot_experience_cards?.cards?.[0]?.slot_id || '-', data.slot_experience_cards?.cards?.[0] ? ('quality=' + data.slot_experience_cards.cards[0].quality_score + ' · samples=' + data.slot_experience_cards.cards[0].sample_count) : 'Slot Analytics öffnen'],
+    ['Model/Slot Matrix', data.slot_compatibility?.count ?? 0, 'Modelle mit Slot-Erfahrung']
+  ];
+  box.innerHTML = '';
+  for (const c of cards) {
+    const div = document.createElement('div');
+    div.className = 'cockpit-card';
+    const title = document.createElement('strong');
+    title.textContent = c[0];
+    const value = document.createElement('span');
+    value.textContent = String(c[1] ?? '');
+    const detail = document.createElement('div');
+    detail.className = 'small muted';
+    detail.textContent = String(c[2] || '');
+    div.appendChild(title);
+    div.appendChild(value);
+    div.appendChild(detail);
+    box.appendChild(div);
+  }
+}
+async function loadCockpit() { try { const data = await api('/api/cockpit'); renderCockpitCards(data); out(data); } catch(e) { out(e); } }
+async function loadTimeline() { try { out(await api('/api/cockpit/timeline', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({limit:200}) })); } catch(e) { out(e); } }
+async function runtimeDoctor() { try { out(await api('/api/doctor/runtime', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({log_text:'', include_history:true}) })); } catch(e) { out(e); } }
+async function modelDoctor() { try { out(await api('/api/doctor/model', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({model_id: selectedModelId(), include_profile:true}) })); } catch(e) { out(e); } }
+async function modelDoctorAll() { try { out(await api('/api/doctor/model/all')); } catch(e) { out(e); } }
+async function installerDoctor() { try { out(await api('/api/doctor/installer')); } catch(e) { out(e); } }
+async function diagnosticReport() { try { out(await api('/api/doctor/report', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({include_history:true}) })); } catch(e) { out(e); } }
+async function diagnosticExport() { try { const data = await api('/api/doctor/export', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({include_history:true}) }); out(data); } catch(e) { out(e); } }
+
+async function refreshProtectedData() {
+  if (!hasAdminToken()) { renderAuthState(); out('Admin-Token fehlt. Bitte Token eintragen, dann „Token speichern & UI laden“ drücken.'); return; }
+  renderAuthState();
+  await loadModels();
+  await loadWorkloadSessions();
+  await pollHealthWatch(false);
+}
+
+bootstrapTokenFromUrl();
+initAdminToken();
+loadModes();
+if (hasAdminToken()) {
+  refreshProtectedData();
+} else {
+  out('Bereit. Für Modelle, Sessions und Runtime-Funktionen bitte Admin-Token aus data\\admin_token.txt eintragen oder die Auth-URL aus run_aci.ps1 öffnen.');
+}
+</script>
+</body>
+</html>

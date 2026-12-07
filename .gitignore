@@ -1,0 +1,51 @@
+# Python-Cache und Build-Artefakte
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.eggs/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Virtuelle Umgebungen (install.ps1 legt .venv an)
+.venv/
+venv/
+env/
+
+# Lokale Konfiguration und Geheimnisse
+config/settings.json
+data/admin_token.txt
+.env
+*.pem
+*.key
+
+# Laufzeitdaten von ACI (Ordner bleiben über .gitkeep erhalten)
+data/*
+!data/.gitkeep
+!data/rollback/
+data/rollback/*
+!data/rollback/.gitkeep
+logs/*
+!logs/.gitkeep
+*.log
+.runtime/
+*.tmp
+
+# Lokale Datenbanken, Modelle
+*.db
+*.sqlite
+*.sqlite3
+*.gguf
+
+# Nicht für das Release bestimmt (siehe .releaseignore)
+requirements-dev.txt
+
+# Editor/OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

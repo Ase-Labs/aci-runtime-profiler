@@ -1,0 +1,177 @@
+{
+  "llama_server_path": "D:\\Tools\\llama.cpp-cuda12\\llama-server.exe",
+  "default_host": "127.0.0.1",
+  "default_port": 8080,
+  "default_ctx": 16384,
+  "default_threads": 32,
+  "default_ngl": 16,
+  "default_batch": 512,
+  "default_ubatch": 128,
+  "cuda_visible_devices": "0,1",
+  "split_mode": "layer",
+  "main_gpu": 1,
+  "tensor_split": "1,1",
+  "parallel": 1,
+  "flash_attn": "auto",
+  "jinja": true,
+  "data_dir": "data",
+  "log_dir": "logs",
+  "benchmark_wait_timeout_s": 240,
+  "benchmark_prompt": "Erkl\u00e4re Photosynthese in zwei kurzen S\u00e4tzen.",
+  "security": {
+    "auth_required": "auto",
+    "admin_token": "",
+    "allow_query_token": true,
+    "query_token_localhost_only": true,
+    "enable_docs": true,
+    "docs_localhost_only": true,
+    "note": "Prefer ACI_ADMIN_TOKEN or data/admin_token.txt. Query-token auth is intended only for localhost bootstrap links. Do not expose this API to LAN without a token."
+  },
+  "autopilot": {
+    "enabled": false,
+    "mode": "observe",
+    "min_bad_samples": 3,
+    "min_good_samples": 5,
+    "restart_cooldown_s": 180,
+    "max_restarts_per_hour": 3,
+    "allow_auto_recovery_restart": true,
+    "allow_auto_rollback": true,
+    "allow_auto_fast_upgrade": false,
+    "critical_vram_free_ratio": 0.05,
+    "low_vram_free_ratio": 0.1,
+    "observe_default": true,
+    "loop_enabled": true,
+    "loop_interval_s": 5,
+    "plan_ttl_s": 30,
+    "auto_apply_safe_actions": true,
+    "require_healthwatch_enabled": true,
+    "validate_restarts": true,
+    "post_restart_health_samples": 3,
+    "medium_vram_free_ratio": 0.35
+  },
+  "memory": {
+    "max_events": 2000,
+    "store_prompts": false,
+    "store_raw_responses": false,
+    "compact_after_events": 500
+  },
+  "known_combinations": {
+    "fast_start_min_grade": "canary_passed",
+    "golden_fast_start": true,
+    "stable_fast_start": true,
+    "stable_candidate_requires_canary": true,
+    "canary_max_tokens": 128,
+    "full_benchmark_on_start": false,
+    "allow_similar_transfer": true,
+    "golden_requires_validation": true,
+    "post_start_health_samples": 3
+  },
+  "autotuning": {
+    "max_profiles": 4,
+    "hard_max_profiles": 6,
+    "max_minutes": 10,
+    "canary_max_tokens": 128,
+    "canary_timeout_s": 240,
+    "allow_fast_when_vram_low": false,
+    "stop_between_candidates": true,
+    "promote_best_to_canary_passed": true,
+    "golden_after_manual_validation_only": true,
+    "after_run": "restore_previous"
+  },
+  "diagnostics": {
+    "default_share_safe": true
+  },
+  "hot_control": {
+    "enabled": true,
+    "low_vram_max_tokens_cap": 192,
+    "critical_vram_max_tokens_cap": 96,
+    "min_max_tokens": 64,
+    "long_context_token_threshold": 2048,
+    "pause_autotune_on_low_vram": true,
+    "block_fast_on_low_vram": true,
+    "prefer_hot_control_before_restart": true,
+    "state_ttl_s": 120,
+    "release_after_healthy_samples": 5,
+    "apply_to_benchmark": true,
+    "apply_to_autotune": true,
+    "apply_to_fast_start": true,
+    "apply_to_adaptive_recommend": true
+  },
+  "workload_sessions": {
+    "default_session": "stable_production",
+    "persist_active_session": true,
+    "apply_to_benchmark": true,
+    "apply_to_start_health": true,
+    "apply_to_autotune": true,
+    "apply_to_known_fast_start": true,
+    "apply_to_adaptive_recommend": true,
+    "custom_sessions_file": "data/workload_sessions.custom.json",
+    "session_autopilot_enabled": true,
+    "allow_custom_sessions": true,
+    "session_autopilot_top_k": 3,
+    "session_autopilot_rank_custom": true,
+    "session_autopilot_auto_switch_mode": "recommend",
+    "session_autopilot_auto_switch_cooldown_s": 300,
+    "session_events_max": 500,
+    "session_autopilot_min_confidence_for_activation": 0.75,
+    "session_learning": {
+      "enabled": true,
+      "ranking_weight": 0.18,
+      "max_events": 2000,
+      "store_session_metrics": true,
+      "prefer_model_hardware_specific_experience": true
+    }
+  },
+  "model_doctor": {
+    "warn_when_size_to_total_vram_ratio_above": 0.85,
+    "block_when_size_to_total_vram_ratio_above": 1.15,
+    "warn_high_ctx_for_large_models": true,
+    "check_template_hints": true
+  },
+  "installer_doctor": {
+    "check_port": true,
+    "check_nvidia_smi": true,
+    "check_admin_token": true,
+    "check_llama_server_path": true
+  },
+  "orchestrator": {
+    "enabled": true,
+    "default_slot": "stable",
+    "single_process_mode": true,
+    "route_with_session_autopilot": true,
+    "route_with_hot_control": true,
+    "events_max": 1000,
+    "allow_custom_slots": true,
+    "auto_activate_routed_slot": false,
+    "note": "v2.3.1 adds Slot Intelligence correctness polish: decayed slot quality, cleaner strictness presets and inferred raw-path learning. Multi-process slots are a future backend extension.",
+    "policy": {
+      "enabled": true,
+      "strictness_mode": "balanced",
+      "strictness_modes": [
+        "conservative",
+        "balanced",
+        "aggressive",
+        "manual_only"
+      ],
+      "overrides": {
+        "min_route_score_for_activation": null,
+        "min_route_margin_for_activation": null,
+        "allow_activation_when_low_headroom": null
+      },
+      "prefer_recovery_on_critical": true,
+      "respect_hot_control_fast_block": true,
+      "fallback_max_depth": 6,
+      "prefer_pinned_model_slots": true,
+      "explain_top_n": 3
+    },
+    "slot_experience": {
+      "enabled": true,
+      "max_events": 3000,
+      "quality_decay_days": 30,
+      "record_benchmark_prompt": true,
+      "record_start_health": true,
+      "record_known_fast_start": true,
+      "record_autotune_run": true
+    }
+  }
+}

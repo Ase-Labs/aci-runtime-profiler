@@ -1,0 +1,20 @@
+{
+  "name": "ACI Runtime Profiler",
+  "version": "2.3.1",
+  "release": "slot-intelligence-correctness-polish",
+  "codename": "Slot Intelligence Correctness & Policy Polish",
+  "features": [
+    "Slot quality decay via quality_decay_days",
+    "Canary-required hints for stale slot experience",
+    "Strictness presets no longer accidentally overridden by legacy thresholds",
+    "Explicit policy.overrides support",
+    "Raw-path slot learning marked as active_slot_inferred",
+    "Slot cards and compatibility expose quality_stale/canary_required"
+  ],
+  "tests": "147 passed",
+  "highlights": [
+    "Slot Quality Decay",
+    "Policy Strictness Polish",
+    "Inferred Slot Learning"
+  ]
+}

@@ -1,0 +1,24 @@
+# Release hygiene: these files must not be shipped
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+build/
+dist/
+*.log
+.env
+.venv/
+venv/
+.git/
+data/admin_token.txt
+.runtime/
+config/settings.json
+
+data/*.json
+requirements-dev.txt
+
+data/workload_session_state.json
